@@ -62,17 +62,27 @@ and add this line directly below it:
 
 ### AI fields, original sentence and source
 
-Find this line (near the end of `<main>`):
+Find the Misc. info block near the end of `<main>`:
 
 ```html
         {{#MiscInfo}}
+        <details>
+            <summary>Misc. info</summary>
+            <div class="misc-info">
+                === Details ===
+                <br />
+                {{MiscInfo}}
+            </div>
+        </details>
+        {{/MiscInfo}}
 ```
 
-and paste this block directly above it:
+and replace it with this block. All sections start closed, and the source
+(episode and time, or book and chapter) sits inside Misc. info:
 
 ```html
         {{#AINuance}}
-        <details open>
+        <details>
             <summary>AI word nuance</summary>
             <div class="tsukimi-ai">{{AINuance}}</div>
         </details>
@@ -89,14 +99,52 @@ and paste this block directly above it:
             <div class="tsukimi-original" lang="ja">{{OriginalSentence}}</div>
         </details>
         {{/OriginalSentence}}
-        {{#Source}}
-        <div class="tsukimi-source">{{Source}}</div>
-        {{/Source}}
+        <details class="tsukimi-misc">
+            <summary>Misc. info</summary>
+            {{#Source}}<div class="tsukimi-source">{{Source}}</div>{{/Source}}
+            {{#MiscInfo}}
+            <div class="misc-info">
+                === Details ===
+                <br />
+                {{MiscInfo}}
+            </div>
+            {{/MiscInfo}}
+        </details>
+```
+
+### Frequency badge
+
+At the top of the back template, replace `{{FreqSort}}` with:
+
+```html
+            {{#FreqSort}}<span class="tsukimi-freq">頻度 {{FreqSort}}</span>{{/FreqSort}}
+```
+
+In the script, add `tsukimiFrequency();` on the line after
+`formatFrequencyList();` inside `initialize()`, and add this function above
+`// Initialize all functions!!!`. It colours the badge by rank (green up to
+5000, orange up to 20000, red above), and tapping it shows every frequency
+list, also on phones where there is no hover:
+
+```js
+    function tsukimiFrequency() {
+        const badge = document.querySelector(".tsukimi-freq");
+        const top = document.querySelector(".top-container");
+        if (!badge || !top) return;
+        const rank = parseInt(`{{text:FreqSort}}`, 10);
+        if (!isNaN(rank)) badge.dataset.tier = rank <= 5000 ? "common" : rank <= 20000 ? "mid" : "rare";
+        top.addEventListener("click", event => {
+            event.stopPropagation();
+            top.classList.toggle("freq-open");
+        });
+    }
 ```
 
 ## 4. Styling
 
-Add at the end of the styling:
+Near the top of the styling, change `--mobile-sentence-position: "below";` to
+`--mobile-sentence-position: "above";`, so phones also show the sentence
+above the definition. Then add at the end of the styling:
 
 ```css
 .tsukimi-translation {
@@ -114,9 +162,31 @@ Add at the end of the styling:
 }
 
 .tsukimi-source {
-    margin-top: 0.8em;
-    font-size: 0.75em;
-    opacity: 0.6;
+    margin: 0.4em 0;
+    font-size: 0.85em;
+}
+
+details.tsukimi-misc:not(:has(.tsukimi-source, .misc-info)) {
+    display: none;
+}
+
+.tsukimi-freq {
+    display: inline-block;
+    padding: 0.1em 0.6em;
+    border-radius: 1em;
+    font-size: 1.1rem;
+    font-weight: 600;
+    color: var(--fg-color);
+    background: rgba(127, 127, 127, 0.2);
+    cursor: pointer;
+}
+
+.tsukimi-freq[data-tier="common"] { background: rgba(76, 175, 80, 0.35); }
+.tsukimi-freq[data-tier="mid"] { background: rgba(255, 152, 0, 0.35); }
+.tsukimi-freq[data-tier="rare"] { background: rgba(244, 67, 54, 0.3); }
+
+.top-container.freq-open .freq-list-container {
+    display: block;
 }
 ```
 
