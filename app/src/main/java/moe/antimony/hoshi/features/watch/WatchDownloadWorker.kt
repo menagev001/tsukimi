@@ -14,6 +14,9 @@ import androidx.work.ForegroundInfo
 import androidx.work.WorkerParameters
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.launch
 import moe.antimony.hoshi.R
 
 /**
@@ -32,13 +35,16 @@ internal class WatchDownloadWorker @AssistedInject constructor(
         val deferred = mutableSetOf<String>()
         while (true) {
             val next = store.nextPending(exclude = deferred) ?: break
-            showProgress(next.name, percent = null)
-            var shownPercent = -1
-            val outcome = downloader.download(next.itemId) { downloaded, total ->
-                val percent = total?.takeIf { it > 0 }?.let { (downloaded * 100 / it).toInt() }
-                if (percent != null && percent != shownPercent) {
-                    shownPercent = percent
-                    updateNotification(next.name, percent)
+            val percent = MutableStateFlow<Int?>(null)
+            val outcome = coroutineScope {
+                // The notification is updated through setForeground, as WorkManager documents.
+                val notifier = launch { percent.collect { showProgress(next.name, it) } }
+                try {
+                    downloader.download(next.itemId) { downloaded, total ->
+                        percent.value = total?.takeIf { it > 0 }?.let { (downloaded * 100 / it).toInt() }
+                    }
+                } finally {
+                    notifier.cancel()
                 }
             }
             if (outcome == WatchDownloadOutcome.WillRetry) deferred += next.itemId
@@ -54,11 +60,6 @@ internal class WatchDownloadWorker @AssistedInject constructor(
             // still runs, but only for the time WorkManager gives a normal job.
             Log.w(Tag, "Could not run in the foreground: ${error.message}")
         }
-    }
-
-    private fun updateNotification(name: String, percent: Int) {
-        applicationContext.getSystemService(NotificationManager::class.java)
-            ?.notify(NotificationId, notification(name, percent))
     }
 
     // The type is a constant inlined at build time; Android before 10 ignores it.

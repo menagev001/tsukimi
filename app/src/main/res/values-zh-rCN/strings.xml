@@ -814,7 +814,6 @@
     <string name="watch_download_retry">重试下载</string>
     <string name="watch_download_failed">下载失败</string>
     <string name="watch_download_queued">正在等待 Wi-Fi…</string>
-    <string name="watch_download_progress_format" comment="Download progress, intentionally matching the audio copy size label.">%1$s / %2$s</string>
     <string name="watch_download_failed_needs_transcoding">此视频需要服务器转码，无法下载。</string>
     <string name="watch_download_failed_no_space">此设备的可用空间不足。</string>
     <string name="watch_download_failed_network">无法连接到服务器。</string>

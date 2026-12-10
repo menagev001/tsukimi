@@ -135,7 +135,7 @@ internal fun watchDownloadStatusText(status: WatchDownloadStatus): String {
         WatchDownloadStatus.Queued -> stringResource(R.string.watch_download_queued)
         is WatchDownloadStatus.Downloading -> status.totalBytes?.let { total ->
             stringResource(
-                R.string.watch_download_progress_format,
+                R.string.audio_copied_size_format,
                 Formatter.formatFileSize(context, status.downloadedBytes),
                 Formatter.formatFileSize(context, total),
             )
