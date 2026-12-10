@@ -389,3 +389,20 @@ Validate relevant sync/update/Sasayaki changes with:
   Media3 lifecycle regression until the same flow is reproduced with the app
   allowed to run in the background. Record both restriction states in manual QA
   notes.
+
+## Watch Downloads
+
+Validate Watch download changes on a device or emulator with a real Jellyfin
+server (the unit tests cover the store and the resumable downloader only):
+
+- Download one direct-playable episode and one film on Wi-Fi: the notification
+  shows progress, the Downloads screen shows the size when done, and the video
+  plays from the file with airplane mode on (tappable subtitles, dictionary
+  popup, an Anki card with screenshot and sentence audio).
+- Interrupt a download (airplane mode, or kill the app) and confirm it
+  continues from where it stopped instead of starting over.
+- Download Season and Download Series show the confirmation with total size and
+  free space; a video Jellyfin would transcode shows the transcoding message
+  and the rest of the queue continues.
+- Cancel and Remove delete the files; offline playback positions reach Jellyfin
+  after the next successful Watch home load.

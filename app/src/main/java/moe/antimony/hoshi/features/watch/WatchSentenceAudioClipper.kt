@@ -11,6 +11,7 @@ import androidx.media3.common.MimeTypes
 import androidx.media3.common.util.Clock
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DataSourceBitmapLoader
+import androidx.media3.datasource.DefaultDataSource
 import androidx.media3.datasource.DefaultHttpDataSource
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.exoplayer.trackselection.DefaultTrackSelector
@@ -100,9 +101,13 @@ class WatchSentenceAudioClipper @Inject constructor(
     }
 
     private fun buildTransformer(request: WatchAudioClipRequest, thread: HandlerThread, onDone: (Boolean) -> Unit): Transformer {
-        val dataSourceFactory = DefaultHttpDataSource.Factory()
-            .setDefaultRequestProperties(request.requestHeaders)
-            .setAllowCrossProtocolRedirects(true)
+        // DefaultDataSource reads the downloaded file as well as the streamed one.
+        val dataSourceFactory = DefaultDataSource.Factory(
+            appContext,
+            DefaultHttpDataSource.Factory()
+                .setDefaultRequestProperties(request.requestHeaders)
+                .setAllowCrossProtocolRedirects(true),
+        )
         val trackSelectorParameters = DefaultTrackSelector.Parameters.Builder()
             .setForceHighestSupportedBitrate(true)
             .setConstrainAudioChannelCountToDeviceCapabilities(false)

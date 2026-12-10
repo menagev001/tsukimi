@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
@@ -76,6 +77,7 @@ internal fun WatchLoadFailureMessage(
     onRetry: () -> Unit,
     onOpenSettings: (() -> Unit)?,
     modifier: Modifier = Modifier,
+    secondaryAction: Pair<String, () -> Unit>? = null,
 ) {
     val needsSignIn = failure == WatchLoadFailure.NotSignedIn || failure == WatchLoadFailure.SessionExpired
     WatchCenteredMessage(
@@ -86,11 +88,12 @@ internal fun WatchLoadFailureMessage(
         } else {
             stringResource(R.string.action_retry) to onRetry
         },
+        secondaryAction = secondaryAction,
     )
 }
 
 @Composable
-private fun WatchImage(
+internal fun WatchImage(
     url: String?,
     modifier: Modifier = Modifier,
 ) {
@@ -182,6 +185,7 @@ internal fun WatchPosterCard(
     item: WatchItem,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    overlay: (@Composable BoxScope.() -> Unit)? = null,
 ) {
     Column(
         verticalArrangement = Arrangement.spacedBy(6.dp),
@@ -191,6 +195,7 @@ internal fun WatchPosterCard(
             WatchImage(url = item.posterUrl, modifier = Modifier.fillMaxSize())
             item.progress?.let { WatchProgressBar(it, Modifier.align(Alignment.BottomCenter)) }
             if (item.played) WatchedBadge(Modifier.align(Alignment.TopEnd))
+            overlay?.invoke(this)
         }
         Text(
             text = item.name,
@@ -233,6 +238,7 @@ internal fun WatchEpisodeRow(
     episode: WatchItem,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    trailing: (@Composable () -> Unit)? = null,
 ) {
     Row(
         horizontalArrangement = Arrangement.spacedBy(16.dp),
@@ -272,6 +278,7 @@ internal fun WatchEpisodeRow(
                 )
             }
         }
+        trailing?.invoke()
     }
 }
 

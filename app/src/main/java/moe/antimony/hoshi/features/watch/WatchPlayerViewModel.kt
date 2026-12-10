@@ -16,6 +16,7 @@ import androidx.media3.common.Player
 import androidx.media3.common.TrackSelectionOverride
 import androidx.media3.common.Tracks
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.datasource.DefaultDataSource
 import androidx.media3.datasource.DefaultHttpDataSource
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
@@ -91,7 +92,10 @@ internal class WatchPlayerViewModel @AssistedInject constructor(
     private val subtitleRepository: WatchSubtitleRepository,
     private val preferencesRepository: WatchPreferencesRepository,
     private val audioClipper: WatchSentenceAudioClipper,
+    private val downloadStore: WatchDownloadStore,
 ) : ViewModel() {
+    private val appContext: Context = context
+
     private val _uiState = MutableStateFlow(WatchPlayerUiState())
     val uiState: StateFlow<WatchPlayerUiState> = _uiState.asStateFlow()
 
@@ -479,9 +483,13 @@ internal class WatchPlayerViewModel @AssistedInject constructor(
             .clearOverridesOfType(C.TRACK_TYPE_AUDIO)
             .setPreferredAudioLanguage(source.preferredAudioLanguage)
             .build()
-        val dataSourceFactory = DefaultHttpDataSource.Factory()
-            .setDefaultRequestProperties(source.requestHeaders)
-            .setAllowCrossProtocolRedirects(true)
+        // DefaultDataSource reads downloaded files as well as streams.
+        val dataSourceFactory = DefaultDataSource.Factory(
+            appContext,
+            DefaultHttpDataSource.Factory()
+                .setDefaultRequestProperties(source.requestHeaders)
+                .setAllowCrossProtocolRedirects(true),
+        )
         val mediaItem = MediaItem.Builder()
             .setUri(source.streamUrl)
             .apply { if (source.isTranscoding) setMimeType(MimeTypes.APPLICATION_M3U8) }
@@ -528,7 +536,12 @@ internal class WatchPlayerViewModel @AssistedInject constructor(
 
     private fun reportProgress() {
         val source = activeSource ?: return
-        if (isReporting) reporter.progress(source, player.currentPosition, isPaused = !player.playWhenReady)
+        if (!isReporting) return
+        reporter.progress(source, player.currentPosition, isPaused = !player.playWhenReady)
+        if (source.isDownloaded) {
+            val positionMs = player.currentPosition
+            viewModelScope.launch(ioDispatcher) { saveDownloadedPosition(source, positionMs) }
+        }
     }
 
     private fun reportStop() {
@@ -536,6 +549,12 @@ internal class WatchPlayerViewModel @AssistedInject constructor(
         if (!isReporting) return
         isReporting = false
         reporter.stop(source, player.currentPosition)
+        // Offline there is nobody to tell; Jellyfin hears about the position when the app is online again.
+        if (source.isDownloaded) saveDownloadedPosition(source, player.currentPosition)
+    }
+
+    private fun saveDownloadedPosition(source: WatchPlaybackSource, positionMs: Long) {
+        downloadStore.update(source.item.id) { it.copy(positionMs = positionMs, hasUnsyncedPosition = true) }
     }
 
     override fun onCleared() {

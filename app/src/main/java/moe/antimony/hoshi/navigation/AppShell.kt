@@ -53,6 +53,7 @@ import moe.antimony.hoshi.features.sasayaki.SasayakiSettings
 import moe.antimony.hoshi.features.settings.AdvancedSettingsView
 import moe.antimony.hoshi.features.statistics.StatisticsView
 import moe.antimony.hoshi.features.update.AboutScreen
+import moe.antimony.hoshi.features.watch.WatchDownloadsView
 import moe.antimony.hoshi.features.watch.WatchHomeView
 import moe.antimony.hoshi.features.manga.MangaShelfView
 import moe.antimony.hoshi.features.watch.WatchItem
@@ -256,6 +257,10 @@ fun AppShell(
         watchBackStack.add(AppRoute.WatchLibraryRoute(library.id, library.name, library.kind))
     }
 
+    fun openWatchDownloads() {
+        watchBackStack.add(AppRoute.WatchDownloadsRoute)
+    }
+
     fun openWatchItem(item: WatchItem) {
         when (item.kind) {
             WatchItemKind.Series -> watchBackStack.add(AppRoute.WatchSeriesRoute(item.id, item.name))
@@ -357,7 +362,13 @@ fun AppShell(
                     dictionaryFocusRequestKey = dictionaryFocusRequestKey,
                     onOpenWatchLibrary = ::openWatchLibrary,
                     onOpenWatchItem = ::openWatchItem,
+                    onOpenWatchDownloads = ::openWatchDownloads,
                     onOpenWatchSettings = { openSettingsDetail(SettingsDetailSection.Watch) },
+                )
+                AppRoute.WatchDownloadsRoute -> WatchDownloadsView(
+                    onOpenItem = ::openWatchItem,
+                    onClose = ::popRoute,
+                    modifier = Modifier.fillMaxSize(),
                 )
                 is AppRoute.WatchLibraryRoute -> WatchLibraryView(
                     libraryId = route.libraryId,
@@ -579,6 +590,7 @@ private fun TopLevelRouteContent(
     onSettingsDestination: (SettingsDestination) -> Unit = {},
     onOpenWatchLibrary: (WatchLibrary) -> Unit = {},
     onOpenWatchItem: (WatchItem) -> Unit = {},
+    onOpenWatchDownloads: () -> Unit = {},
     onOpenWatchSettings: () -> Unit = {},
 ) {
     val layoutSpec = currentMainShellLayoutSpec()
@@ -600,6 +612,7 @@ private fun TopLevelRouteContent(
             layoutSpec = layoutSpec,
             onOpenLibrary = onOpenWatchLibrary,
             onOpenItem = onOpenWatchItem,
+            onOpenDownloads = onOpenWatchDownloads,
             onOpenSettings = onOpenWatchSettings,
             modifier = Modifier.fillMaxSize(),
         )
@@ -743,7 +756,12 @@ internal fun normalizeStatisticsBackStackForVisibleTabs(
 
 private fun AppRoute.toMainTab(): MainTab = when (this) {
     AppRoute.MainRoute, AppRoute.BooksRoute -> MainTab.Books
-    AppRoute.WatchRoute, is AppRoute.WatchLibraryRoute, is AppRoute.WatchSeriesRoute, is AppRoute.WatchPlayerRoute -> MainTab.Watch
+    AppRoute.WatchRoute,
+    is AppRoute.WatchLibraryRoute,
+    is AppRoute.WatchSeriesRoute,
+    AppRoute.WatchDownloadsRoute,
+    is AppRoute.WatchPlayerRoute,
+    -> MainTab.Watch
     AppRoute.DictionaryRoute -> MainTab.Dictionary
     AppRoute.StatisticsRoute -> MainTab.Statistics
     AppRoute.SettingsRoute -> MainTab.Settings

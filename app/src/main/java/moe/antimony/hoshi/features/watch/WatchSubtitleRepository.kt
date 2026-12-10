@@ -26,6 +26,7 @@ data class WatchSubtitles(
 @Singleton
 class WatchSubtitleRepository @Inject constructor(
     private val jellyfinRepository: JellyfinRepository,
+    private val downloadStore: WatchDownloadStore,
     @param:IoDispatcher private val ioDispatcher: CoroutineDispatcher,
 ) {
     private val cacheLock = Mutex()
@@ -42,6 +43,7 @@ class WatchSubtitleRepository @Inject constructor(
         return WatchSubtitles(tracks = tracks, japanese = japanese, english = english)
     }
 
+    /** The cues of [track], read from the downloaded file when the video is downloaded. */
     suspend fun cues(
         itemId: String,
         mediaSourceId: String,
@@ -50,18 +52,8 @@ class WatchSubtitleRepository @Inject constructor(
         val key = "$itemId/$mediaSourceId/${track.index}"
         cacheLock.withLock { cache[key] }?.let { return@withContext Result.success(it) }
         try {
-            val session = jellyfinRepository.session()
-            // SubtitleApi.getSubtitle is typed as String, which the SDK decodes as JSON and fails
-            // on SRT text; only ByteArray responses are returned raw.
-            val srt = session.api.get<ByteArray>(
-                pathTemplate = "/Videos/{itemId}/{mediaSourceId}/Subtitles/{index}/Stream.{format}",
-                pathParameters = mapOf(
-                    "itemId" to UUID.fromString(itemId),
-                    "mediaSourceId" to mediaSourceId,
-                    "index" to track.index,
-                    "format" to "srt",
-                ),
-            ).content.decodeToString()
+            val local = downloadStore.subtitleFile(itemId, track.index)
+            val srt = if (local.isFile) local.readText() else fetchSrt(itemId, mediaSourceId, track.index)
             val cues = parseSrt(srt)
             cacheLock.withLock { cache[key] = cues }
             Result.success(cues)
@@ -72,6 +64,23 @@ class WatchSubtitleRepository @Inject constructor(
             Result.failure(error)
         }
     }
+
+    /** The SRT text of one subtitle stream, from Jellyfin; used for playback and for downloads. */
+    suspend fun fetchSrt(itemId: String, mediaSourceId: String, streamIndex: Int): String =
+        withContext(ioDispatcher) {
+            val session = jellyfinRepository.session()
+            // SubtitleApi.getSubtitle is typed as String, which the SDK decodes as JSON and fails
+            // on SRT text; only ByteArray responses are returned raw.
+            session.api.get<ByteArray>(
+                pathTemplate = "/Videos/{itemId}/{mediaSourceId}/Subtitles/{index}/Stream.{format}",
+                pathParameters = mapOf(
+                    "itemId" to UUID.fromString(itemId),
+                    "mediaSourceId" to mediaSourceId,
+                    "index" to streamIndex,
+                    "format" to "srt",
+                ),
+            ).content.decodeToString()
+        }
 
     private suspend fun pickJapanese(
         itemId: String,

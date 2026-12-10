@@ -42,6 +42,8 @@ data class WatchItem(
     val posterUrl: String? = null,
     /** Landscape image: episode still, or a backdrop for movies and series. */
     val thumbUrl: String? = null,
+    /** Size of the video file on the server; only filled where Jellyfin was asked for media sources. */
+    val sizeBytes: Long? = null,
 ) {
     val isPlayable: Boolean
         get() = kind == WatchItemKind.Movie || kind == WatchItemKind.Episode || kind == WatchItemKind.Video
@@ -168,5 +170,6 @@ internal fun BaseItemDto.toWatchItem(images: WatchImageUrlBuilder): WatchItem {
         overview = overview,
         posterUrl = posterUrl,
         thumbUrl = thumbUrl,
+        sizeBytes = mediaSources?.firstOrNull()?.size,
     )
 }

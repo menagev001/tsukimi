@@ -806,6 +806,33 @@
     <string name="watch_resume_after_lookup_hint">Tapping a word pauses the video. When the popup closes, playback continues.</string>
     <string name="watch_seek_back_format">−%1$d s</string>
     <string name="watch_seek_forward_format">+%1$d s</string>
+    <string name="watch_downloads">Downloads</string>
+    <string name="watch_downloads_empty">No downloads yet. Tap the download button on an episode or film to watch it without a connection.</string>
+    <string name="watch_downloads_films">Films and videos</string>
+    <string name="watch_downloads_storage_format">%1$s downloaded · %2$s free</string>
+    <string name="watch_downloaded">Downloaded</string>
+    <string name="watch_download_cancel">Cancel download</string>
+    <string name="watch_download_remove">Remove download</string>
+    <string name="watch_download_retry">Retry download</string>
+    <string name="watch_download_failed">Download failed</string>
+    <string name="watch_download_queued">Waiting for Wi-Fi…</string>
+    <string name="watch_download_progress_format" comment="Download progress, intentionally matching the audio copy size label.">%1$s of %2$s</string>
+    <string name="watch_download_failed_needs_transcoding">This video needs transcoding on the server, so it can\'t be downloaded.</string>
+    <string name="watch_download_failed_no_space">Not enough free space on this device.</string>
+    <string name="watch_download_failed_network">The server could not be reached.</string>
+    <string name="watch_download_failed_unknown">The download failed.</string>
+    <string name="watch_download_season">Download Season</string>
+    <string name="watch_download_series">Download Series</string>
+    <string name="watch_download_confirm_title">Download for offline?</string>
+    <plurals name="watch_download_confirm_count">
+        <item quantity="one">%1$d video</item>
+        <item quantity="other">%1$d videos</item>
+    </plurals>
+    <string name="watch_download_confirm_message">%1$s, about %2$s. Free space on this device: %3$s.</string>
+    <string name="watch_download_confirm_message_unknown_size">%1$s. Free space on this device: %2$s.</string>
+    <string name="watch_download_not_enough_space">There is not enough free space for this.</string>
+    <string name="watch_download_notification_channel">Video downloads</string>
+    <string name="watch_download_notification_title">Downloading videos</string>
     <string name="diagnostics_saved">Diagnostics saved.</string>
     <string name="diagnostics_save_failed">Unable to save diagnostics.</string>
     <string name="diagnostics_save">Save Diagnostics</string>

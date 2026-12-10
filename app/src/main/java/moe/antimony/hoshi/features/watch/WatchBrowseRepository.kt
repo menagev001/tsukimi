@@ -104,7 +104,7 @@ class WatchBrowseRepository @Inject constructor(
                 seriesId = UUID.fromString(seriesId),
                 userId = session.userId,
                 seasonId = UUID.fromString(seasonId),
-                fields = listOf(ItemFields.OVERVIEW),
+                fields = listOf(ItemFields.OVERVIEW, ItemFields.MEDIA_SOURCES),
                 enableUserData = true,
                 enableImages = true,
             ).content.items.map { it.toWatchItem(images) }

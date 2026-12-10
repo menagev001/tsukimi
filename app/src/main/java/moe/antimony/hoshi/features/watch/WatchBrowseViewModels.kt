@@ -30,6 +30,8 @@ internal fun <T> Result<T>.toWatchLoadState(): WatchLoadState<T> = fold(
 data class WatchHomeUiState(
     /** Null until the stored session has been read. */
     val isSignedIn: Boolean? = null,
+    /** Downloaded or downloading videos; they stay available when the server is not. */
+    val downloadCount: Int = 0,
     val home: WatchLoadState<WatchHome> = WatchLoadState.Loading,
 )
 
@@ -37,12 +39,20 @@ data class WatchHomeUiState(
 internal class WatchHomeViewModel @Inject constructor(
     jellyfinRepository: JellyfinRepository,
     private val browseRepository: WatchBrowseRepository,
+    downloadStore: WatchDownloadStore,
+    private val downloadSync: WatchDownloadSync,
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(WatchHomeUiState())
     val uiState: StateFlow<WatchHomeUiState> = _uiState.asStateFlow()
     private var loadJob: Job? = null
 
     init {
+        viewModelScope.launch {
+            downloadStore.records
+                .map { it.size }
+                .distinctUntilChanged()
+                .collect { count -> _uiState.update { it.copy(downloadCount = count) } }
+        }
         viewModelScope.launch {
             jellyfinRepository.settings
                 .map { settings -> settings.takeIf { it.isLoggedIn }?.let { it.serverUrl to it.accessToken } }
@@ -63,6 +73,8 @@ internal class WatchHomeViewModel @Inject constructor(
             _uiState.update { current ->
                 if (result is WatchLoadState.Failed && current.home is WatchLoadState.Ready) current else current.copy(home = result)
             }
+            // The server answered, so positions saved while offline can be sent.
+            if (result is WatchLoadState.Ready) downloadSync.syncPositions()
         }
     }
 }

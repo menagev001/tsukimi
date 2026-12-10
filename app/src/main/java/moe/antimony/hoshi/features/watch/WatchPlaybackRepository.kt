@@ -42,6 +42,11 @@ data class WatchPlaybackSource(
     val subtitleTracks: List<WatchSubtitleTrack>,
     /** The original file, also when playback is transcoded; sentence audio clips read from it. */
     val originalStreamUrl: String,
+    /** Container of the original file (`mkv`, `mp4`), and its size, for downloading it. */
+    val containerExtension: String? = null,
+    val sizeBytes: Long? = null,
+    /** True when [streamUrl] is a file on this device. */
+    val isDownloaded: Boolean = false,
 )
 
 data class WatchAudioStream(
@@ -56,6 +61,7 @@ class WatchPlaybackUnavailableException : IllegalStateException("Jellyfin offere
 class WatchPlaybackRepository @Inject constructor(
     private val jellyfinRepository: JellyfinRepository,
     private val preferencesRepository: WatchPreferencesRepository,
+    private val downloadStore: WatchDownloadStore,
     @param:ApplicationContext private val context: Context,
     @param:IoDispatcher private val ioDispatcher: CoroutineDispatcher,
     @param:DefaultDispatcher private val defaultDispatcher: CoroutineDispatcher,
@@ -65,17 +71,27 @@ class WatchPlaybackRepository @Inject constructor(
     /**
      * Asks Jellyfin how to play [itemId]. [audioStreamIndex] and [startPositionMs] override the
      * preferred audio language and the saved resume position, for switching audio mid-playback.
+     * A downloaded video plays from its file, with or without a connection. [forDownload] asks for
+     * the original file regardless of the connection, to download it.
      */
     suspend fun prepare(
         itemId: String,
         audioStreamIndex: Int? = null,
         startPositionMs: Long? = null,
+        forDownload: Boolean = false,
     ): Result<WatchPlaybackSource> = withContext(ioDispatcher) {
         try {
+            val preferences = preferencesRepository.preferences.first()
+            if (!forDownload) {
+                downloadStore.completed(itemId)?.let { record ->
+                    return@withContext Result.success(
+                        downloadStore.playbackSource(record, preferences.audioLanguage.playerCode, startPositionMs),
+                    )
+                }
+            }
             val session = jellyfinRepository.session()
             val id = UUID.fromString(itemId)
-            val preferences = preferencesRepository.preferences.first()
-            val maxBitrate = if (isActiveNetworkMetered()) {
+            val maxBitrate = if (isActiveNetworkMetered() && !forDownload) {
                 preferences.meteredQuality.maxBitrate
             } else {
                 OriginalQualityBitrate
@@ -134,6 +150,8 @@ class WatchPlaybackRepository @Inject constructor(
                     preferredAudioLanguage = preferences.audioLanguage.playerCode,
                     subtitleTracks = source.mediaStreams.orEmpty().toWatchSubtitleTracks(),
                     originalStreamUrl = staticStreamUrl(session, id, source, info.playSessionId),
+                    containerExtension = source.container,
+                    sizeBytes = source.size,
                 ),
             )
         } catch (error: CancellationException) {

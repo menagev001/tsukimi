@@ -804,6 +804,33 @@
     <string name="watch_resume_after_lookup_hint">点按单词会暂停视频，关闭弹窗后继续播放。</string>
     <string name="watch_seek_back_format">−%1$d 秒</string>
     <string name="watch_seek_forward_format">+%1$d 秒</string>
+    <string name="watch_downloads">下载</string>
+    <string name="watch_downloads_empty">还没有下载。点按剧集或电影上的下载按钮，即可在没有网络时观看。</string>
+    <string name="watch_downloads_films">电影和视频</string>
+    <string name="watch_downloads_storage_format">已下载 %1$s · 可用 %2$s</string>
+    <string name="watch_downloaded">已下载</string>
+    <string name="watch_download_cancel">取消下载</string>
+    <string name="watch_download_remove">删除下载</string>
+    <string name="watch_download_retry">重试下载</string>
+    <string name="watch_download_failed">下载失败</string>
+    <string name="watch_download_queued">正在等待 Wi-Fi…</string>
+    <string name="watch_download_progress_format" comment="Download progress, intentionally matching the audio copy size label.">%1$s / %2$s</string>
+    <string name="watch_download_failed_needs_transcoding">此视频需要服务器转码，无法下载。</string>
+    <string name="watch_download_failed_no_space">此设备的可用空间不足。</string>
+    <string name="watch_download_failed_network">无法连接到服务器。</string>
+    <string name="watch_download_failed_unknown">下载失败。</string>
+    <string name="watch_download_season">下载本季</string>
+    <string name="watch_download_series">下载整部剧集</string>
+    <string name="watch_download_confirm_title">下载以便离线观看？</string>
+    <plurals name="watch_download_confirm_count">
+        <item quantity="one">%1$d 个视频</item>
+        <item quantity="other">%1$d 个视频</item>
+    </plurals>
+    <string name="watch_download_confirm_message">%1$s，约 %2$s。此设备的可用空间：%3$s。</string>
+    <string name="watch_download_confirm_message_unknown_size">%1$s。此设备的可用空间：%2$s。</string>
+    <string name="watch_download_not_enough_space">可用空间不足。</string>
+    <string name="watch_download_notification_channel">视频下载</string>
+    <string name="watch_download_notification_title">正在下载视频</string>
     <string name="diagnostics_saved">诊断信息已保存。</string>
     <string name="diagnostics_save_failed">无法保存诊断信息。</string>
     <string name="diagnostics_save">保存诊断信息</string>

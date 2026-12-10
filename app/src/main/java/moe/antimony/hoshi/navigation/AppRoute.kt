@@ -32,6 +32,9 @@ sealed interface AppRoute : NavKey {
     ) : AppRoute
 
     @Serializable
+    data object WatchDownloadsRoute : AppRoute
+
+    @Serializable
     data class WatchPlayerRoute(
         val itemId: String,
         val title: String,

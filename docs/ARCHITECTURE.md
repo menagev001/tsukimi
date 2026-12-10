@@ -320,6 +320,18 @@ refactor goals belong in `docs/ARCHITECTURE_REFACTORING.md`.
   disabled: Japanese subtitles are downloaded as SRT and drawn in a transparent
   WebView overlay (`hoshi-web/watch`) that uses the shared selection engine and
   `LookupPopupHost`.
+- Watch downloads keep the original Jellyfin file for offline playback.
+  `WatchDownloadStore` owns one folder per item in no-backup storage
+  (`record.json`, the video, `subtitles/<index>.srt`, artwork) and exposes record and
+  progress flows. `WatchDownloadManager` queues items and schedules one unique
+  `WatchDownloadWorker` (unmetered network, foreground `dataSync`) that downloads
+  the queue serially through `WatchDownloader`, which resumes the `.part` file with Range
+  requests (`WatchFileDownloader`). A completed record makes
+  `WatchPlaybackRepository.prepare` return a `file://` source without contacting
+  Jellyfin, and `WatchSubtitleRepository` prefers the saved SRT; the player and the
+  sentence-audio clipper read it through `DefaultDataSource`. Offline playback positions
+  are saved in the record and sent by `WatchDownloadSync` after the next successful
+  home load. Only direct-play media sources are downloaded, never transcodes.
 - Update checks use WorkManager unique work, with worker dependencies supplied
   by Hilt's WorkManager integration.
 

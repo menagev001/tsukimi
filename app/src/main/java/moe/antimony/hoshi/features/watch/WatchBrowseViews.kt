@@ -1,6 +1,11 @@
 package moe.antimony.hoshi.features.watch
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.Alignment
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -14,7 +19,9 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
@@ -48,6 +55,7 @@ internal fun WatchHomeView(
     layoutSpec: MainShellLayoutSpec,
     onOpenLibrary: (WatchLibrary) -> Unit,
     onOpenItem: (WatchItem) -> Unit,
+    onOpenDownloads: () -> Unit,
     onOpenSettings: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -74,6 +82,11 @@ internal fun WatchHomeView(
                     )
                 },
                 actions = {
+                    if (uiState.isSignedIn == true || uiState.downloadCount > 0) {
+                        IconButton(onClick = onOpenDownloads) {
+                            Icon(Icons.Rounded.Download, contentDescription = stringResource(R.string.watch_downloads))
+                        }
+                    }
                     if (uiState.isSignedIn == true) {
                         IconButton(onClick = viewModel::refresh) {
                             Icon(Icons.Rounded.Refresh, contentDescription = stringResource(R.string.action_refresh))
@@ -93,6 +106,7 @@ internal fun WatchHomeView(
             false -> WatchCenteredMessage(
                 message = stringResource(R.string.watch_not_signed_in_message),
                 primaryAction = stringResource(R.string.watch_open_settings) to onOpenSettings,
+                secondaryAction = downloadsAction(uiState.downloadCount, onOpenDownloads),
                 modifier = contentModifier,
             )
             true -> when (val home = uiState.home) {
@@ -102,6 +116,7 @@ internal fun WatchHomeView(
                     onRetry = viewModel::refresh,
                     onOpenSettings = onOpenSettings,
                     modifier = contentModifier,
+                    secondaryAction = downloadsAction(uiState.downloadCount, onOpenDownloads),
                 )
                 is WatchLoadState.Ready -> WatchHomeContent(
                     home = home.value,
@@ -141,6 +156,11 @@ private fun WatchHomeContent(
     }
 }
 
+/** Offered next to errors, so downloaded videos stay reachable without a server. */
+@Composable
+private fun downloadsAction(downloadCount: Int, onOpenDownloads: () -> Unit): Pair<String, () -> Unit>? =
+    if (downloadCount > 0) stringResource(R.string.watch_downloads) to onOpenDownloads else null
+
 private fun <T> LazyListScope.homeRow(
     titleRes: Int,
     entries: List<T>,
@@ -177,6 +197,13 @@ internal fun WatchLibraryView(
         creationCallback = { factory -> factory.create(libraryId, kind) },
     )
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val downloads: WatchDownloadActionsViewModel = hiltViewModel()
+    val downloadStatuses by downloads.statuses.collectAsStateWithLifecycle()
+    val downloadRequest by downloads.request.collectAsStateWithLifecycle()
+
+    downloadRequest?.let { request ->
+        WatchDownloadConfirmDialog(request = request, onConfirm = downloads::confirm, onDismiss = downloads::dismiss)
+    }
 
     SettingsDetailScaffold(title = title, onClose = onClose, modifier = modifier) { innerPadding ->
         val contentModifier = Modifier.padding(innerPadding)
@@ -199,7 +226,26 @@ internal fun WatchLibraryView(
                     modifier = contentModifier.fillMaxSize(),
                 ) {
                     items(items.value, key = WatchItem::id) { item ->
-                        WatchPosterCard(item = item, onClick = { onOpenItem(item) })
+                        WatchPosterCard(
+                            item = item,
+                            onClick = { onOpenItem(item) },
+                            overlay = if (item.isPlayable) {
+                                {
+                                    WatchDownloadButton(
+                                        status = downloadStatuses[item.id],
+                                        onDownload = { downloads.download(item) },
+                                        onRetry = { downloads.retry(item.id) },
+                                        onRemove = { downloads.remove(item.id) },
+                                        modifier = Modifier
+                                            .align(Alignment.BottomEnd)
+                                            .padding(4.dp)
+                                            .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.85f), CircleShape),
+                                    )
+                                }
+                            } else {
+                                null
+                            },
+                        )
                     }
                 }
             }
@@ -219,6 +265,14 @@ internal fun WatchSeriesView(
         creationCallback = { factory -> factory.create(seriesId) },
     )
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val downloads: WatchDownloadActionsViewModel = hiltViewModel()
+    val downloadStatuses by downloads.statuses.collectAsStateWithLifecycle()
+    val downloadRequest by downloads.request.collectAsStateWithLifecycle()
+    val isPreparingDownload by downloads.isPreparing.collectAsStateWithLifecycle()
+
+    downloadRequest?.let { request ->
+        WatchDownloadConfirmDialog(request = request, onConfirm = downloads::confirm, onDismiss = downloads::dismiss)
+    }
 
     SettingsDetailScaffold(title = title, onClose = onClose, modifier = modifier) { innerPadding ->
         val contentModifier = Modifier.padding(innerPadding)
@@ -244,6 +298,30 @@ internal fun WatchSeriesView(
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.padding(bottom = 12.dp),
                         )
+                    }
+                }
+                item {
+                    val seasonEpisodes = (uiState.episodes as? WatchLoadState.Ready)?.value.orEmpty()
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier.padding(bottom = 8.dp),
+                    ) {
+                        OutlinedButton(
+                            onClick = { downloads.requestDownload(seasonEpisodes) },
+                            enabled = seasonEpisodes.isNotEmpty(),
+                        ) {
+                            Icon(Icons.Rounded.Download, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Text(
+                                text = stringResource(R.string.watch_download_season),
+                                modifier = Modifier.padding(start = 8.dp),
+                            )
+                        }
+                        OutlinedButton(
+                            onClick = { downloads.requestSeries(seriesId, series.value.seasons) },
+                            enabled = !isPreparingDownload,
+                        ) {
+                            Text(stringResource(R.string.watch_download_series))
+                        }
                     }
                 }
                 if (series.value.seasons.size > 1) {
@@ -275,7 +353,18 @@ internal fun WatchSeriesView(
                         item { WatchCenteredMessage(message = stringResource(R.string.watch_no_episodes)) }
                     } else {
                         items(episodes.value, key = WatchItem::id) { episode ->
-                            WatchEpisodeRow(episode = episode, onClick = { onOpenItem(episode) })
+                            WatchEpisodeRow(
+                                episode = episode,
+                                onClick = { onOpenItem(episode) },
+                                trailing = {
+                                    WatchDownloadButton(
+                                        status = downloadStatuses[episode.id],
+                                        onDownload = { downloads.download(episode) },
+                                        onRetry = { downloads.retry(episode.id) },
+                                        onRemove = { downloads.remove(episode.id) },
+                                    )
+                                },
+                            )
                         }
                     }
                 }

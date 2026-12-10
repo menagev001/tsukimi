@@ -6,6 +6,22 @@ Historical release notes before v1.3.0 live in [CHANGELOG_ARCHIVE.md](CHANGELOG_
 
 ## [Unreleased]
 
+### Added
+
+- Download Watch videos to watch them without a connection. Tap the download
+  button on an episode or film, or use Download Season / Download Series on a
+  series page (a confirmation shows the total size and the free space).
+  Downloads keep the original file, the Japanese and English subtitles and the
+  artwork, run in the background on Wi-Fi or another unmetered connection, and
+  continue after an interruption. The Downloads screen (the download button on
+  the Watch tab, also offered when the server can't be reached) lists them by
+  series, shows progress and sizes, and plays, retries or removes them.
+  Downloaded videos play with tappable subtitles, the dictionary popup and
+  Anki cards, including screenshots and sentence audio; where you stopped is
+  sent to Jellyfin when you are online again. Only videos this device can play
+  directly can be downloaded; videos Jellyfin would have to transcode show a
+  message instead.
+
 ## [v2.0.0] - 2026-10-27
 
 ### Added

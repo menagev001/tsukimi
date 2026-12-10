@@ -56,6 +56,8 @@ import moe.antimony.hoshi.features.wallpaper.IReaderBookCoverCapabilityProvider
 import moe.antimony.hoshi.features.wallpaper.bookCoverWallpaperSettingsRepository
 import moe.antimony.hoshi.features.watch.JellyfinSettingsRepository
 import moe.antimony.hoshi.features.watch.jellyfinSettingsRepository
+import moe.antimony.hoshi.features.watch.WatchDownloadStore
+import moe.antimony.hoshi.features.watch.WatchFileDownloader
 import moe.antimony.hoshi.features.watch.WatchPreferencesRepository
 import moe.antimony.hoshi.features.furigana.KnownWordsSettingsRepository
 import moe.antimony.hoshi.features.furigana.knownWordsSettingsRepository
@@ -160,6 +162,16 @@ internal object HoshiAppModule {
     @Singleton
     fun provideWatchPreferencesRepository(@ApplicationContext context: Context): WatchPreferencesRepository =
         context.watchPreferencesRepository()
+
+    /** Downloaded videos live in no-backup storage: they are large and can be downloaded again. */
+    @Provides
+    @Singleton
+    fun provideWatchDownloadStore(@ApplicationContext context: Context): WatchDownloadStore =
+        WatchDownloadStore(File(context.noBackupFilesDir, "watch-downloads"))
+
+    @Provides
+    @Singleton
+    fun provideWatchFileDownloader(): WatchFileDownloader = WatchFileDownloader()
 
     @Provides
     @Singleton
