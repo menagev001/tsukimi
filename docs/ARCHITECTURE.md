@@ -332,6 +332,9 @@ refactor goals belong in `docs/ARCHITECTURE_REFACTORING.md`.
   sentence-audio clipper read it through `DefaultDataSource`. Offline playback positions
   are saved in the record and sent by `WatchDownloadSync` after the next successful
   home load. Only direct-play media sources are downloaded, never transcodes.
+- The Jellyfin device profile (`WatchDeviceProfile`) lists hardware video decoders only,
+  except AV1: without AV1 hardware, Android's dav1d software decoder is offered up to
+  1080p30. This decides both direct play and what can be downloaded.
 - Update checks use WorkManager unique work, with worker dependencies supplied
   by Hilt's WorkManager integration.
 

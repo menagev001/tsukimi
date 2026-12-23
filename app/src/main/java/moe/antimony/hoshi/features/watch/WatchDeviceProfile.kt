@@ -17,12 +17,14 @@ import org.jellyfin.sdk.model.api.SubtitleDeliveryMethod
 import org.jellyfin.sdk.model.api.SubtitleProfile
 import org.jellyfin.sdk.model.api.TranscodingProfile
 
-/** A hardware video decoder, by Jellyfin codec name, with the largest frame it accepts. */
+/** A video decoder fast enough for playback, by Jellyfin codec name, with the largest frame it accepts. */
 data class WatchVideoDecoder(
     val codec: String,
     val maxWidth: Int,
     val maxHeight: Int,
     val supports10Bit: Boolean = false,
+    /** Null when the frame rate does not matter, as for hardware decoders. */
+    val maxFrameRate: Int? = null,
 )
 
 data class WatchDecoderCapabilities(
@@ -51,8 +53,9 @@ private val AudioMimeToCodec = mapOf(
 )
 
 /**
- * Reads the decoders from [MediaCodecList]. Video only counts hardware decoders, so Jellyfin
- * transcodes instead of sending a file that a software decoder would play with dropped frames.
+ * Reads the decoders from [MediaCodecList]. Video counts hardware decoders, so Jellyfin transcodes
+ * instead of sending a file that a software decoder would play with dropped frames. The exception
+ * is AV1, see [softwareAv1Decoder].
  */
 fun detectWatchDecoderCapabilities(): WatchDecoderCapabilities {
     val decoders = MediaCodecList(MediaCodecList.REGULAR_CODECS).codecInfos.filterNot { it.isEncoder }
@@ -77,11 +80,25 @@ fun detectWatchDecoderCapabilities(): WatchDecoderCapabilities {
         .mapNotNull { AudioMimeToCodec[it.lowercase()] }
         .toSet()
     return WatchDecoderCapabilities(
-        videoDecoders = video.ifEmpty { listOf(WatchVideoDecoder("h264", 1920, 1080)) },
+        videoDecoders = video.ifEmpty { listOf(WatchVideoDecoder("h264", 1920, 1080)) } +
+            listOfNotNull(
+                softwareAv1Decoder(decoders.map { it.name }).takeIf { video.none { it.codec == "av1" } },
+            ),
         // These are part of every Android version Tsukimi supports.
         audioCodecs = audio + setOf("aac", "mp3", "flac", "opus", "vorbis"),
     )
 }
+
+/**
+ * Many tablets have no AV1 hardware, but recent Android versions include dav1d, a software decoder
+ * that is fast enough for 1080p films and episodes. Android's older AV1 decoder is too slow.
+ */
+internal fun softwareAv1Decoder(decoderNames: List<String>): WatchVideoDecoder? =
+    if (decoderNames.any { "dav1d" in it.lowercase() }) {
+        WatchVideoDecoder(codec = "av1", maxWidth = 1920, maxHeight = 1080, maxFrameRate = 30)
+    } else {
+        null
+    }
 
 private fun MediaCodecInfo.isHardwareDecoder(): Boolean =
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
@@ -152,6 +169,9 @@ private fun videoCodecConditions(decoder: WatchVideoDecoder): List<ProfileCondit
     }
     add(condition(ProfileConditionType.LESS_THAN_EQUAL, ProfileConditionValue.WIDTH, decoder.maxWidth.toString()))
     add(condition(ProfileConditionType.LESS_THAN_EQUAL, ProfileConditionValue.HEIGHT, decoder.maxHeight.toString()))
+    decoder.maxFrameRate?.let {
+        add(condition(ProfileConditionType.LESS_THAN_EQUAL, ProfileConditionValue.VIDEO_FRAMERATE, it.toString()))
+    }
 }
 
 private fun condition(type: ProfileConditionType, property: ProfileConditionValue, value: String) =

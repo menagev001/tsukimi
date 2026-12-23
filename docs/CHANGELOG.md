@@ -19,8 +19,13 @@ Historical release notes before v1.3.0 live in [CHANGELOG_ARCHIVE.md](CHANGELOG_
   Downloaded videos play with tappable subtitles, the dictionary popup and
   Anki cards, including screenshots and sentence audio; where you stopped is
   sent to Jellyfin when you are online again. Only videos this device can play
-  directly can be downloaded; videos Jellyfin would have to transcode show a
-  message instead.
+  directly can be downloaded; for others, tapping the red mark says why.
+
+### Changed
+
+- AV1 videos up to 1080p now play directly on tablets without an AV1 chip when
+  Android includes a fast enough decoder (dav1d), instead of being transcoded by
+  Jellyfin. They can be downloaded too.
 
 ## [v2.0.0] - 2026-10-27
 

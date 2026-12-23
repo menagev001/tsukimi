@@ -40,6 +40,26 @@ class WatchPlaybackTest {
     }
 
     @Test
+    fun av1PlaysWithDav1dUpTo1080p30WhenThereIsNoHardwareDecoder() {
+        val decoder = softwareAv1Decoder(listOf("c2.exynos.hevc.decoder", "c2.android.av1-dav1d.decoder"))
+        val profile = jellyfinDeviceProfile(
+            capabilities.copy(videoDecoders = capabilities.videoDecoders + listOfNotNull(decoder)),
+            maxBitrate = 8_000_000,
+        )
+        val conditions = profile.codecProfiles.single { it.codec == "av1" }.conditions.associate { it.property to it.value }
+
+        assertEquals("h264,hevc,av1", profile.directPlayProfiles.single().videoCodec)
+        assertEquals("1920", conditions[ProfileConditionValue.WIDTH])
+        assertEquals("1080", conditions[ProfileConditionValue.HEIGHT])
+        assertEquals("30", conditions[ProfileConditionValue.VIDEO_FRAMERATE])
+    }
+
+    @Test
+    fun olderSoftwareAv1DecoderIsNotUsed() {
+        assertEquals(null, softwareAv1Decoder(listOf("c2.android.av1.decoder", "c2.android.hevc.decoder")))
+    }
+
+    @Test
     fun transcodesToHlsAndNeverBurnsInSubtitles() {
         val profile = jellyfinDeviceProfile(capabilities, maxBitrate = 8_000_000)
 

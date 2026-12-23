@@ -3,7 +3,9 @@ package moe.antimony.hoshi.features.watch
 import android.text.format.Formatter
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.DownloadDone
@@ -32,7 +34,7 @@ import moe.antimony.hoshi.R
 
 /**
  * The download state of one video as an icon; tapping it opens a menu with the one action that
- * makes sense: download, cancel, remove or retry.
+ * makes sense: download, cancel, remove or retry. For a failed download it also says what went wrong.
  */
 @Composable
 internal fun WatchDownloadButton(
@@ -77,6 +79,14 @@ internal fun WatchDownloadButton(
                 is WatchDownloadStatus.Failed -> R.string.watch_download_retry to onRetry
                 WatchDownloadStatus.Queued, is WatchDownloadStatus.Downloading -> R.string.watch_download_cancel to onRemove
                 is WatchDownloadStatus.Completed -> R.string.watch_download_remove to onRemove
+            }
+            if (status is WatchDownloadStatus.Failed) {
+                Text(
+                    text = watchDownloadStatusText(status),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.widthIn(max = 280.dp).padding(horizontal = 12.dp, vertical = 8.dp),
+                )
             }
             DropdownMenuItem(
                 text = { Text(stringResource(label)) },
